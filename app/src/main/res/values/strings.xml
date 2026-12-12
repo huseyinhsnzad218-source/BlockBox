@@ -1,0 +1,58 @@
+<resources>
+    <string name="app_name">BlockBox</string>
+    <string name="app_subtitle">0.14.3 &amp; 0.15.10 Toolbox</string>
+
+    <!-- Navigation -->
+    <string name="nav_toolbox">Toolbox</string>
+    <string name="nav_mods">Mods</string>
+    <string name="nav_servers">Servers</string>
+    <string name="nav_shorts">Shorts</string>
+    <string name="nav_skins">Skins</string>
+
+    <!-- MCPE Status & Launcher -->
+    <string name="launch_minecraft">Launch Minecraft</string>
+    <string name="refresh_status">Scan Version</string>
+    <string name="mcpe_checking">Scanning Minecraft PE version…</string>
+    <string name="mcpe_supported_title">MCPE %1$s Ready</string>
+    <string name="mcpe_unsupported_title">Unsupported Version: %1$s</string>
+    <string name="mcpe_not_installed_title">Minecraft PE Not Installed</string>
+    <string name="mcpe_error_dialog_title">Cannot Launch Minecraft</string>
+    <string name="mcpe_error_not_installed">Minecraft PE (com.mojang.minecraftpe) was not found on your device.\n\nBlockBox only works with Minecraft PE 0.14.3 and 0.15.10. Please install a compatible version and try again.</string>
+    <string name="mcpe_error_wrong_version">Detected version: %1$s.\n\nThis Toolbox, JS mod runner, and skin pack only support Minecraft PE 0.14.3 and 0.15.10. Launching was blocked because this version is unsupported.</string>
+    <string name="mcpe_launch_success">Active JS mod bundle and skin prepared, launching Minecraft PE (%1$s)…</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="close">Close</string>
+    <string name="apply_and_launch">Apply &amp; Launch Minecraft</string>
+
+    <!-- Toolbox Section -->
+    <string name="toolbox_quick_controls">0.14.3 Toolbox Quick Controls</string>
+    <string name="toolbox_world_controls">World &amp; Time Controls</string>
+    <string name="toolbox_player_mods">Player &amp; Movement Mods</string>
+    <string name="toolbox_render_mods">Visuals &amp; Utilities</string>
+    <string name="toolbox_script_preview">Generated Toolbox JS</string>
+
+    <!-- JS Mods -->
+    <string name="mods_import_js">Import .js Mod</string>
+    <string name="mods_create_new">New JS Script</string>
+    <string name="mods_run_all">Run Active Mods</string>
+    <string name="mods_console_title">ModPE 0.14.3 JS Runner</string>
+    <string name="mods_empty">No JS mods added yet. Import a .js file or write a new script above.</string>
+    <string name="mods_cmd_hint">Enter command (e.g. /give 264 64 or /tp 0 70 0)</string>
+    <string name="mods_send_cmd">Send</string>
+
+    <!-- Servers & Worlds -->
+    <string name="servers_title">Multiplayer Servers</string>
+    <string name="servers_create">Create Server</string>
+    <string name="servers_open">Open Server</string>
+    <string name="servers_play">Play</string>
+    <string name="servers_import_invite">Import Invite</string>
+
+    <!-- Skins -->
+    <string name="skins_import_png">Pick Skin (.png) from Gallery</string>
+    <string name="skins_compat_note">Compatible with MCPE 0.14.3 &amp; 0.15.10 only (64x32 &amp; 64x64)</string>
+    <string name="skins_active_badge">Selected Skin</string>
+    <string name="skins_select">Select</string>
+</resources>

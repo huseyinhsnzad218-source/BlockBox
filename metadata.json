@@ -1,0 +1,6 @@
+{
+  "name": "BlockBox",
+  "description": "Toolbox app for Minecraft PE 0.14.3 & 0.15.10 with ModPE JS mod manager, skin applier, in-app YouTube viewer, and music player.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

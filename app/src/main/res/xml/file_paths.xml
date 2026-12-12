@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path name="exported_mods" path="mods/" />
+    <files-path name="exported_skins" path="skins/" />
+    <external-files-path name="mcpe_bridge" path="games/" />
+</paths>

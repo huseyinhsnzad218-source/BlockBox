@@ -1,0 +1,270 @@
+{
+  "entities": {
+    "CreatorProfile": {
+      "title": "CreatorProfile",
+      "description": "Public creator profile for BlockShorts and Community Mods (no PII/email stored here).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the creator"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Creator display name shown on published mods and BlockShorts"
+        },
+        "avatarBase64": {
+          "type": "string",
+          "description": "Optional compressed JPEG avatar encoded as Base64"
+        },
+        "subscribersCount": {
+          "type": "integer",
+          "description": "Total number of subscribers"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": ["userId", "displayName", "subscribersCount", "createdAt", "updatedAt"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "Tracks a user's subscription to a BlockShorts creator.",
+      "type": "object",
+      "properties": {
+        "creatorId": {
+          "type": "string",
+          "description": "Target creator UID"
+        },
+        "creatorName": {
+          "type": "string",
+          "description": "Snapshot of creator display name"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": ["creatorId", "creatorName", "createdAt"]
+    },
+    "LikedShort": {
+      "title": "LikedShort",
+      "description": "Tracks that the current user liked a specific BlockShort document.",
+      "type": "object",
+      "properties": {
+        "shortId": {
+          "type": "string",
+          "description": "ID of the liked BlockShort document"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": ["shortId", "createdAt"]
+    },
+    "BlockShort": {
+      "title": "BlockShort",
+      "description": "Public short-form video post shared on BlockShorts.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Author Firebase Auth UID"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Author display name"
+        },
+        "authorAvatarBase64": {
+          "type": "string",
+          "description": "Optional compressed JPEG avatar Base64"
+        },
+        "title": {
+          "type": "string",
+          "description": "Short video title"
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional short description"
+        },
+        "videoUrl": {
+          "type": "string",
+          "description": "Optional remote MP4 or video link"
+        },
+        "videoBase64": {
+          "type": "string",
+          "description": "Optional compact device video clip encoded as Base64"
+        },
+        "thumbnailBase64": {
+          "type": "string",
+          "description": "Optional extracted video frame thumbnail JPEG Base64"
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Total likes count"
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Visibility flag (true for community feed)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": ["userId", "authorName", "title", "likesCount", "isPublic", "createdAt", "updatedAt"]
+    },
+    "CommunityMod": {
+      "title": "CommunityMod",
+      "description": "Published ModPE 0.14.3 / 0.15.10 JS script shared by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Author Firebase Auth UID"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Author display name"
+        },
+        "name": {
+          "type": "string",
+          "description": "Mod display title"
+        },
+        "targetVersion": {
+          "type": "string",
+          "enum": ["0.14.3", "0.15.10"],
+          "description": "Target MCPE version"
+        },
+        "description": {
+          "type": "string",
+          "description": "Mod description"
+        },
+        "jsCode": {
+          "type": "string",
+          "description": "ModPE JS source code"
+        },
+        "downloadsCount": {
+          "type": "integer",
+          "description": "Community install counter"
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Visibility flag (true for public hub)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": ["userId", "authorName", "name", "targetVersion", "description", "jsCode", "downloadsCount", "isPublic", "createdAt", "updatedAt"]
+    },
+    "PublicServer": {
+      "title": "PublicServer",
+      "description": "Public MCPE 0.14.3 / 0.15.10 server published by a signed-in user for remote multiplayer.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Host Firebase Auth UID"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Host display name"
+        },
+        "name": {
+          "type": "string",
+          "description": "Public server name"
+        },
+        "hostIp": {
+          "type": "string",
+          "description": "Host public IP address"
+        },
+        "port": {
+          "type": "integer",
+          "description": "Server port (locked to 19132)"
+        },
+        "mcpeVersion": {
+          "type": "string",
+          "enum": ["0.14.3", "0.15.10"],
+          "description": "Target MCPE version"
+        },
+        "worldName": {
+          "type": "string",
+          "description": "World name"
+        },
+        "jsModNames": {
+          "type": "string",
+          "description": "Comma-separated shared ModPE JS names"
+        },
+        "jsBundleCode": {
+          "type": "string",
+          "description": "Optional bundled ModPE JS script"
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Visibility flag (true for public server list)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": ["userId", "authorName", "name", "hostIp", "port", "mcpeVersion", "worldName", "isPublic", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/CreatorProfile" },
+      "description": "Public creator profiles keyed by Firebase Auth UID (PII-free)."
+    },
+    "/users/{userId}/subscriptions/{creatorId}": {
+      "schema": { "$ref": "#/entities/Subscription" },
+      "description": "Creator subscriptions owned by the authenticated user."
+    },
+    "/users/{userId}/liked_shorts/{shortId}": {
+      "schema": { "$ref": "#/entities/LikedShort" },
+      "description": "Liked BlockShorts markers owned by the authenticated user."
+    },
+    "/shorts/{shortId}": {
+      "schema": { "$ref": "#/entities/BlockShort" },
+      "description": "Community BlockShorts short videos visible to all signed-in users."
+    },
+    "/community_mods/{modId}": {
+      "schema": { "$ref": "#/entities/CommunityMod" },
+      "description": "Published ModPE JS mods shared with the BlockBox community."
+    },
+    "/public_servers/{serverId}": {
+      "schema": { "$ref": "#/entities/PublicServer" },
+      "description": "Published public MCPE servers visible to all signed-in users for remote Play."
+    }
+  }
+}

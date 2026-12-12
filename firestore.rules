@@ -1,0 +1,260 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidCreatorProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             (!('avatarBase64' in data) || (data.avatarBase64 is string && data.avatarBase64.size() <= 90000)) &&
+             data.subscribersCount is int && data.subscribersCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSubscription(data, creatorId) {
+      return data.creatorId is string && data.creatorId == creatorId &&
+             data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 40 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidLikedShort(data, shortId) {
+      return data.shortId is string && data.shortId == shortId &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidBlockShort(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 40 &&
+             (!('authorAvatarBase64' in data) || (data.authorAvatarBase64 is string && data.authorAvatarBase64.size() <= 90000)) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+             (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 1000)) &&
+             (!('videoBase64' in data) || (data.videoBase64 is string && data.videoBase64.size() <= 750000)) &&
+             (!('thumbnailBase64' in data) || (data.thumbnailBase64 is string && data.thumbnailBase64.size() <= 120000)) &&
+             data.likesCount is int && data.likesCount >= 0 &&
+             data.isPublic is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCommunityMod(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 40 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.targetVersion in ['0.14.3', '0.15.10'] &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 400 &&
+             data.jsCode is string && data.jsCode.size() >= 1 && data.jsCode.size() <= 100000 &&
+             data.downloadsCount is int && data.downloadsCount >= 0 &&
+             data.isPublic is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPublicServer(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 40 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.hostIp is string && data.hostIp.size() >= 3 && data.hostIp.size() <= 64 &&
+             data.port is int && data.port == 19132 &&
+             data.mcpeVersion in ['0.14.3', '0.15.10'] &&
+             data.worldName is string && data.worldName.size() >= 1 && data.worldName.size() <= 80 &&
+             (!('jsModNames' in data) || (data.jsModNames is string && data.jsModNames.size() <= 300)) &&
+             (!('jsBundleCode' in data) || (data.jsBundleCode is string && data.jsBundleCode.size() <= 100000)) &&
+             data.isPublic is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 1. Creator Profiles (PII-free public displayName, avatar, subscriber counter)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().subscribersCount == 0 &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'subscribersCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'avatarBase64', 'subscribersCount', 'createdAt', 'updatedAt']) &&
+                       isValidCreatorProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidCreatorProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Owner profile edit (name or photo)
+                         (request.auth.uid == userId &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'avatarBase64', 'updatedAt'])) ||
+                         // Atomic subscribe/unsubscribe counter update paired with user's subscription doc
+                         (request.auth.uid != userId &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['subscribersCount', 'updatedAt']) &&
+                          (
+                            (incoming().subscribersCount == existing().subscribersCount + 1 &&
+                             existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/subscriptions/$(userId))) ||
+                            (incoming().subscribersCount == existing().subscribersCount - 1 &&
+                             !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/subscriptions/$(userId)))
+                          ))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      // User Subscriptions Subcollection
+      match /subscriptions/{creatorId} {
+        allow get, list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(creatorId) &&
+                         request.auth.uid == userId &&
+                         creatorId != userId &&
+                         incoming().keys().hasAll(['creatorId', 'creatorName', 'createdAt']) &&
+                         incoming().keys().hasOnly(['creatorId', 'creatorName', 'createdAt']) &&
+                         isValidSubscription(incoming(), creatorId) &&
+                         exists(/databases/$(database)/documents/users/$(creatorId));
+
+        allow delete: if isSignedIn() && isValidId(creatorId) && request.auth.uid == userId;
+      }
+
+      // User Liked BlockShorts Subcollection
+      match /liked_shorts/{shortId} {
+        allow get, list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(shortId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['shortId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['shortId', 'createdAt']) &&
+                         isValidLikedShort(incoming(), shortId) &&
+                         exists(/databases/$(database)/documents/shorts/$(shortId));
+
+        allow delete: if isSignedIn() && isValidId(shortId) && request.auth.uid == userId;
+      }
+    }
+
+    // 2. BlockShorts Community Short Videos
+    match /shorts/{shortId} {
+      allow get: if isSignedIn() && isValidId(shortId) && existing().isPublic == true;
+      allow list: if isSignedIn() && existing().isPublic == true;
+
+      allow create: if isSignedIn() &&
+                       isValidId(shortId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().isPublic == true &&
+                       incoming().likesCount == 0 &&
+                       incoming().keys().hasAll(['userId', 'authorName', 'title', 'likesCount', 'isPublic', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'authorName', 'authorAvatarBase64', 'title', 'description',
+                         'videoUrl', 'videoBase64', 'thumbnailBase64', 'likesCount', 'isPublic',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidBlockShort(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(shortId) &&
+                       isValidBlockShort(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().isPublic == existing().isPublic &&
+                       (
+                         // Owner metadata edit
+                         (existing().userId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'authorName', 'authorAvatarBase64', 'updatedAt'])) ||
+                         // Atomic like / unlike counter paired with /users/{uid}/liked_shorts/{shortId}
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+                          (
+                            (incoming().likesCount == existing().likesCount + 1 &&
+                             existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/liked_shorts/$(shortId))) ||
+                            (incoming().likesCount == existing().likesCount - 1 &&
+                             !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/liked_shorts/$(shortId)))
+                          ))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(shortId) && existing().userId == request.auth.uid;
+    }
+
+    // 3. Community ModPE JS Hub
+    match /community_mods/{modId} {
+      allow get: if isSignedIn() && isValidId(modId) && existing().isPublic == true;
+      allow list: if isSignedIn() && existing().isPublic == true;
+
+      allow create: if isSignedIn() &&
+                       isValidId(modId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().isPublic == true &&
+                       incoming().downloadsCount == 0 &&
+                       incoming().keys().hasAll(['userId', 'authorName', 'name', 'targetVersion', 'description', 'jsCode', 'downloadsCount', 'isPublic', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'authorName', 'name', 'targetVersion', 'description',
+                         'jsCode', 'downloadsCount', 'isPublic', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCommunityMod(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(modId) &&
+                       isValidCommunityMod(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().isPublic == existing().isPublic &&
+                       (
+                         (existing().userId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'targetVersion', 'description', 'jsCode', 'authorName', 'updatedAt'])) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['downloadsCount', 'updatedAt']) &&
+                          incoming().downloadsCount == existing().downloadsCount + 1)
+                       );
+
+      allow delete: if isSignedIn() && isValidId(modId) && existing().userId == request.auth.uid;
+    }
+
+    // 4. Public Remote Multiplayer Servers (port locked to 19132)
+    match /public_servers/{serverId} {
+      allow get: if isSignedIn() && isValidId(serverId) && existing().isPublic == true;
+      allow list: if isSignedIn() && existing().isPublic == true;
+
+      allow create: if isSignedIn() &&
+                       isValidId(serverId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().isPublic == true &&
+                       incoming().keys().hasAll(['userId', 'authorName', 'name', 'hostIp', 'port', 'mcpeVersion', 'worldName', 'isPublic', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'authorName', 'name', 'hostIp', 'port',
+                         'mcpeVersion', 'worldName', 'jsModNames', 'jsBundleCode',
+                         'isPublic', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPublicServer(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(serverId) &&
+                       isValidPublicServer(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().isPublic == existing().isPublic &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'mcpeVersion', 'worldName', 'authorName', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(serverId) && existing().userId == request.auth.uid;
+    }
+  }
+}
